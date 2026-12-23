@@ -8,8 +8,57 @@ class CTNode
 public:
     int info = 0;
     string chrctrs = " ";
-    CTNode* PRight = NULL;
-    CTNode* PLeft = NULL;
+    CTNode *PRight = NULL;
+    CTNode *PLeft = NULL;
+};
+
+class CKNode
+{
+public:
+    char chrctr = ' ';
+    string code = "";
+    int count = 0;
+    CKNode *PNext = NULL;
+};
+
+class HCode
+{
+public:
+    CKNode *PHead;
+
+    HCode()
+    {
+        PHead = NULL;
+    }
+
+    ~HCode()
+    {
+        CKNode *PTrav = PHead;
+        while (PHead != NULL)
+        {
+            PHead = PTrav->PNext;
+            PTrav->PNext = NULL;
+            delete PTrav;
+            PTrav = PHead;
+        }
+    }
+
+    void Attach(CKNode *Pnn)
+    {
+        CKNode *PTrav = PHead;
+        if (PHead == NULL)
+        {
+            PHead = Pnn;
+        }
+        else
+        {
+            while (PTrav->PNext != NULL)
+            {
+                PTrav = PTrav->PNext;
+            }
+            PTrav->PNext = Pnn;
+        }
+    }
 };
 
 class CNode
@@ -17,34 +66,38 @@ class CNode
 public:
     string chrctrs = " ";
     int count = 0;
-    CNode* PNext = NULL;
-    CTNode* PRoot = NULL;
+    CNode *PNext = NULL;
+    CTNode *PRoot = NULL;
 };
 
 class CBSTree
 {
 public:
-    CTNode* PRoot;
+    CTNode *PRoot;
 
     CBSTree()
     {
         PRoot = NULL;
     }
 
-    ~CBSTree()
+    void Destroy(CTNode *node)
     {
-        CTNode* PTrav = PRoot;
-        if (PTrav == NULL)
+        if (node == NULL)
         {
             return;
         }
-        Display(PTrav->PLeft);
-        delete PTrav;
-        Display(PTrav->PRight);
-        delete PTrav;
+        Destroy(node->PLeft);
+        Destroy(node->PRight);
+        delete node;
     }
 
-    void Insert(CTNode* Pnn)
+    ~CBSTree()
+    {
+        Destroy(PRoot);
+        PRoot = NULL;
+    }
+
+    void Insert(CTNode *Pnn)
     {
         if (PRoot == NULL)
         {
@@ -52,8 +105,8 @@ public:
         }
         else
         {
-            CTNode* PB = NULL;
-            CTNode* PTrav = PRoot;
+            CTNode *PB = NULL;
+            CTNode *PTrav = PRoot;
             while (PTrav != NULL)
             {
                 PB = PTrav;
@@ -77,7 +130,7 @@ public:
         }
     }
 
-    void Display(CTNode* PTrav)
+    void Display(CTNode *PTrav)
     {
         if (PTrav == NULL)
         {
@@ -92,7 +145,7 @@ public:
 class CSList
 {
 public:
-    CNode* PHead;
+    CNode *PHead;
 
     CSList()
     {
@@ -101,7 +154,7 @@ public:
 
     ~CSList()
     {
-        CNode* PTrav;
+        CNode *PTrav;
         PTrav = PHead;
         while (PHead != NULL)
         {
@@ -112,10 +165,10 @@ public:
         }
     }
 
-    void Insert(CNode* Pnn)
+    void Insert(CNode *Pnn)
     {
-        CNode* PTrav = PHead;
-        CNode* PB = NULL;
+        CNode *PTrav = PHead;
+        CNode *PB = NULL;
         while (PTrav != NULL && PTrav->count < Pnn->count)
         {
             PB = PTrav;
@@ -134,7 +187,7 @@ public:
     }
 };
 
-void GenerateBinary(CTNode* node, string code, ofstream& writefile)
+void GenerateBinary(CTNode *node, string code, ofstream &writefile)
 {
     if (node == NULL)
     {
@@ -142,7 +195,14 @@ void GenerateBinary(CTNode* node, string code, ofstream& writefile)
     }
     if (node->PLeft == NULL && node->PRight == NULL)
     {
-        writefile << node->chrctrs << "," << code << endl;
+        if (node->chrctrs == "\n")
+        {
+            writefile << "\\n," << code << endl;
+        }
+        else
+        {
+            writefile << node->chrctrs << "," << code << endl;
+        }
         return;
     }
     GenerateBinary(node->PLeft, code + "0", writefile);
@@ -152,176 +212,77 @@ void GenerateBinary(CTNode* node, string code, ofstream& writefile)
 int main()
 {
     int f = 0, ct = 0;
-    CNode* PTrav;
-    // CTNode *PTemp;
-    CNode* PB;
+    CNode *PTrav;
+    CNode *PB;
     CSList SL;
 
-    // Create a text string, which is used to output the text file
     string myText;
-    // char chrctr;
-
-    // initialize the text file
+    string myText2;
     ifstream MyReadFile;
-    // open the text file
-    MyReadFile.open("file.txt");
+    ifstream MyReadFile2;
 
-    // check if the file is open
+    MyReadFile.open("file.txt");
     if (MyReadFile.is_open())
     {
-        string temp;
         cout << "File is Open" << endl;
-
-        // Use a while loop together with the getline() function to read the file
-        // line by line
-        while (getline(MyReadFile, myText)) // file
+        char ch;
+        while (MyReadFile.get(ch)) // file
         {
-            /////////// Edit to make it get read chrctr by chrctr and check whether
-            /// repeated if yes increase freq. else add each to list using cnode
-            for (int i = 0; i < myText.length(); i++) // line
+            if (ch != '\r')
             {
-                temp = myText[i];
-                for (int j = 0; j < temp.length(); j++) // chrctr
+                ct = 0;
+                f = 0;
+                PTrav = SL.PHead;
+                PB = NULL;
+                while (PTrav != NULL)
                 {
-                    ct = 0;
-                    f = 0;
-                    PTrav = SL.PHead;
-                    PB = NULL;
-                    while (PTrav != NULL)
+                    for (int k = 0; k < PTrav->chrctrs.length(); k++)
                     {
-                        for (int k = 0; k < PTrav->chrctrs.length(); k++)
+                        if (ch == PTrav->chrctrs[k])
                         {
-                            if (temp[j] == PTrav->chrctrs[k])
-                            {
-                                f = 1;
-                                break;
-                            }
-                        }
-                        if (f == 1)
-                        {
+                            f = 1;
                             break;
                         }
-                        PB = PTrav;
-                        PTrav = PTrav->PNext;
                     }
                     if (f == 1)
                     {
-                        PTrav->count++;
-                        if (SL.PHead == PTrav || PB == NULL)
-                        {
-                            SL.PHead = PTrav->PNext;
-                        }
-                        else
-                        {
-                            PB->PNext = PTrav->PNext;
-                        }
-                        PTrav->PNext = NULL;
-                        SL.Insert(PTrav);
+                        break;
+                    }
+                    PB = PTrav;
+                    PTrav = PTrav->PNext;
+                }
+                if (f == 1)
+                {
+                    PTrav->count++;
+                    if (SL.PHead == PTrav || PB == NULL)
+                    {
+                        SL.PHead = PTrav->PNext;
                     }
                     else
                     {
-                        CNode* pnn = new CNode;
-                        pnn->PNext = NULL;
-                        pnn->chrctrs = temp[j];
-                        pnn->count = 1;
-                        SL.Insert(pnn);
+                        PB->PNext = PTrav->PNext;
                     }
-                    // PTrav = SL.PHead;
-                    // while (PTrav != NULL) // Checking if this chrctr in this line was
-                    // already counted to prevent recounting it
-                    // {
-                    //     for (int l = 0; l < PTrav->chrctrs[l]; l++)
-                    //     {
-                    //         if (PTrav->chrctrs[l] == temp[j])
-                    //         {
-                    //             b = 1;
-                    //             break;
-                    //         }
-                    //         else
-                    //         {
-                    //             b = 0;
-                    //         }
-                    //     }
-                    //     if (b == 1)
-                    //     {
-                    //         break;
-                    //     }
-                    // }
-                    // if (b == 1)
-                    // {
-                    //     break;
-                    // }
-                    // else
-                    // {
-                    //     for (int k = 0; k < temp.length(); k++)
-                    //     {
-                    //         if (temp[k] == temp[j])
-                    //         {
-                    //             ct++;
-                    //         }
-                    //     }
-                    //     PTrav = SL.PHead;
-                    //     PB = NULL;
-                    //     while (PTrav != NULL)
-                    //     {
-                    //         for (int k = 0; k < PTrav->chrctrs.length(); k++)
-                    //         {
-                    //             if (PTrav->chrctrs[k] == temp[j])
-                    //             {
-                    //                 f = 1;
-                    //                 break;
-                    //             }
-                    //             else
-                    //             {
-                    //                 f = 0;
-                    //             }
-                    //         }
-                    //         if (f == 1)
-                    //         {
-                    //             break;
-                    //         }
-                    //         PB = PTrav;
-                    //         PTrav = PTrav->PNext;
-                    //     }
-                    //     if (f == 0)
-                    //     {
-                    //         CNode *pnn = new CNode;
-                    //         pnn->PNext = NULL;
-                    //         pnn->chrctrs = temp[j];
-                    //         pnn->count = 1;
-                    //         SL.Insert(pnn);
-                    //     }
-                    //     else
-                    //     {
-                    //         PTrav->count += ct;
-                    //         if (SL.PHead == PTrav || PB == NULL)
-                    //         {
-                    //             SL.PHead = PTrav->PNext;
-                    //         }
-                    //         else
-                    //         {
-                    //             PB->PNext = PTrav->PNext;
-                    //         }
-                    //         PTrav->PNext = NULL;
-                    //         SL.Insert(PTrav);
-                    //     }
-                    // }
-                    // cout << chrctr << endl;
+                    PTrav->PNext = NULL;
+                    SL.Insert(PTrav);
                 }
-                temp.clear();
+                else
+                {
+                    CNode *pnn = new CNode;
+                    pnn->PNext = NULL;
+                    pnn->chrctrs = ch;
+                    pnn->count = 1;
+                    SL.Insert(pnn);
+                }
             }
         }
     }
-
-    // Close the file
     MyReadFile.close();
-
     ////////////////// ^ putting the characters into a list from the file
     //////////// Huffman algorithm
-    CNode* PTrv = SL.PHead;
+    CNode *PTrv = SL.PHead;
     while (PTrv != NULL && PTrv->PNext != NULL)
     {
-        CNode* Pnn = new CNode;
+        CNode *Pnn = new CNode;
         Pnn->PRoot = new CTNode;
         Pnn->count = PTrv->count + PTrv->PNext->count;
         Pnn->PNext = NULL;
@@ -374,13 +335,9 @@ int main()
         delete PTrv;
         PTrv = SL.PHead;
     }
-    // WRITE TO FILE
+
     ofstream writefile;
-    // ofstream- This class describes an output stream. It is used to create files
-    // and to write data to files.
-    // writefile.open("file.txt",ios::app);
-    writefile.open("filenew.txt");
-    // check if the file is open + WRITE
+    writefile.open("key.txt");
     if (writefile.is_open())
     {
         cout << "write file is open" << endl;
@@ -391,6 +348,189 @@ int main()
             GenerateBinary(PTrav->PRoot, "", writefile);
         }
     }
+    writefile.close();
+    ///////// Putting codes in list (PHASE 2)
+    HCode X;
+    MyReadFile.open("key.txt");
+    if (MyReadFile.is_open())
+    {
+        string temp;
+        cout << "File is Open" << endl;
+        int s = 1;
+
+        while (getline(MyReadFile, myText)) // file
+        {
+            if (s == 0)
+            {
+                temp = myText;
+                CKNode *pnn = new CKNode;
+                for (int j = 0; j < temp.length(); j++) // chrctr
+                {
+                    if (temp.size() >= 3 && temp[0] == '\\' && temp[1] == 'n' && temp[2] == ',')
+                    {
+                        pnn->chrctr = '\n';
+                        for (int j = 3; j < temp.length(); j++)
+                        {
+                            pnn->code += temp[j];
+                            pnn->count++;
+                        }
+                        break;
+                    }
+                    else
+                    {
+                        if (j == 0)
+                        {
+                            pnn->chrctr = temp[j];
+                        }
+                        else
+                        {
+                            if (temp[j] != ',')
+                            {
+                                pnn->code += temp[j];
+                                pnn->count++;
+                            }
+                        }
+                    }
+                }
+                X.Attach(pnn);
+                temp.clear();
+            }
+            else
+            {
+                s = 0;
+            }
+        }
+
+        writefile.open("cmprsd.txt");
+        if (writefile.is_open())
+        {
+            cout << "write file is open" << endl;
+
+            int found = 0, tct = 7;
+            unsigned char tmp = 0;
+            unsigned char msk = 1;
+            CKNode *PT = X.PHead;
+            MyReadFile2.open("file.txt");
+            if (MyReadFile2.is_open())
+            {
+                cout << "file is open";
+                char ch2;
+                while (MyReadFile2.get(ch2))
+                {
+                    if (ch2 != '\r')
+                    {
+                        found = 0;
+                        PT = X.PHead;
+                        while (PT != NULL)
+                        {
+                            if (ch2 == PT->chrctr)
+                            {
+                                found = 1;
+                                break;
+                            }
+                            PT = PT->PNext;
+                        }
+                        if (found == 1)
+                        {
+                            for (int k = 0; k < PT->count; k++)
+                            {
+                                if (tct == -1)
+                                {
+                                    writefile << tmp;
+                                    tmp = 0;
+                                    tct = 7;
+                                }
+                                if (PT->code[k] == '1')
+                                {
+                                    tmp = tmp | (msk << tct);
+                                }
+                                tct--;
+                            }
+                        }
+                    }
+                }
+                if (tct < 7)
+                {
+                    writefile << tmp;
+                }
+                MyReadFile2.close();
+                writefile.close();
+            }
+            MyReadFile.close();
+        }
+    }
+
+    //////////Decrypt
+    int found = 0;
+    int depth = 0;
+    unsigned char tmp = 0;
+    unsigned char msk = 1;
+    unsigned char bits = 0;
+    myText = "";
+    string temp = "";
+    CKNode *PT;
+    writefile.open("decmprsd.txt");
+    MyReadFile.open("cmprsd.txt");
+    if (MyReadFile.is_open())
+    {
+        cout << "fopen" << endl;
+        if (writefile.is_open())
+        {
+            cout << "wopen";
+            while (getline(MyReadFile, myText)) // file
+            {
+                for (int i = 0; i < myText.length(); i++) // line
+                {
+                    temp = myText[i];
+                    for (int j = 0; j < temp.length(); j++) // chrctr
+                    {
+                        tmp = temp[j];
+                        for (int k = 7; k >= 0; k--)
+                        {
+                            bits = bits << 1;
+                            if ((tmp & (msk << k)) != 0)
+                            {
+                                bits = bits | msk;
+                            }
+                            depth++;
+                            found = 0;
+                            PT = X.PHead;
+                            while (PT != NULL)
+                            {
+                                if (PT->count == depth)
+                                {
+                                    unsigned char codeBits = 0;
+                                    int l = PT->count - 1;
+                                    for (int m = 0; m < PT->count; m++)
+                                    {
+                                        if (PT->code[m] == '1')
+                                        {
+                                            codeBits = codeBits | (msk << l);
+                                        }
+                                        l--;
+                                    }
+                                    if (bits == codeBits)
+                                    {
+                                        found = 1;
+                                        break;
+                                    }
+                                }
+                                PT = PT->PNext;
+                            }
+                            if (found == 1)
+                            {
+                                writefile << PT->chrctr;
+                                bits = 0;
+                                depth = 0;
+                            }
+                        }
+                    }
+                    temp.clear();
+                }
+            }
+        }
+    }
+    MyReadFile.close();
     writefile.close();
     return 0;
 }
